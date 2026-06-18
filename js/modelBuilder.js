@@ -33,19 +33,28 @@
     var opts = options || {};
     var widthScale = opts.widthScale > 0 ? opts.widthScale : 1;
     var heightScale = opts.heightScale > 0 ? opts.heightScale : 1;
+    var partType = opts.partType || 'round';
+    var stuffing = clamp(opts.stuffing == null ? 0.65 : opts.stuffing, 0, 1);
+    var tension = clamp(opts.tension == null ? 0.55 : opts.tension, 0, 1);
+    var stiffness = clamp(opts.stiffness == null ? 0.45 : opts.stiffness, 0, 1);
+    var rounding = clamp(opts.rounding == null ? 0.72 : opts.rounding, 0, 1);
+    var typeCfg = partTypeConfig(partType);
     var yarn = (yarnThicknessMm > 0 ? yarnThicknessMm : 3) * sc;
     var rowH = (rowHeightMm > 0 ? rowHeightMm : yarn) * sc;
 
     // מקדם שיטוח: מילוי אמיתי דוחס מעט את הכיפות (1 = חצי כדור מושלם)
-    var CAP_FLATTEN = 0.9;
+    var CAP_FLATTEN = 0.9 * typeCfg.capHeight;
     // שורת שינוי לא נמתחת ביותר מפי 2 מגובה שורה רגיל
-    var MAX_ROW_STRETCH = 2.0;
+    var MAX_ROW_STRETCH = 2.0 * (1 + (1 - tension) * 0.22);
 
     // --- שלב א: רדיוס לכל שורה ---
     var radii = [];
     var maxRadius = 0;
+    var pressure = typeCfg.pressure * (0.65 + stuffing * 0.7);
+    var stitchCompression = 1 - tension * 0.10;
     for (var i = 0; i < rows.length; i++) {
-      var r = ((rows[i].stitchCount * yarn) / (2 * Math.PI)) * widthScale;
+      var r = ((rows[i].stitchCount * yarn) / (2 * Math.PI)) *
+        widthScale * stitchCompression * (1 + pressure * 0.08);
       radii.push(r);
       if (r > maxRadius) maxRadius = r;
     }
@@ -83,7 +92,7 @@
       var deltaY;
       if (deltaR < rowH * 0.01) {
         // שורה קבועה — קטע גלילי בגובה שורה רגיל
-        deltaY = rowH;
+        deltaY = rowH * typeCfg.constantHeight;
       } else {
         var capR = Math.max(capTargetRadius(k), radius, 0.001);
         // מיקום אמצע השורה על הכיפה
@@ -112,13 +121,121 @@
       });
     }
 
+    rings = relaxRings(rings, {
+      yarn: yarn,
+      rowH: rowH,
+      maxRadius: maxRadius,
+      partType: partType,
+      pressure: pressure,
+      tension: tension,
+      stiffness: stiffness,
+      rounding: rounding,
+      typeCfg: typeCfg
+    });
+
+    currentY = rings.length ? rings[rings.length - 1].y + rings[rings.length - 1].deltaY / 2 : 0;
+    maxRadius = 0;
+    for (var mr = 0; mr < rings.length; mr++) {
+      if (rings[mr].radius > maxRadius) maxRadius = rings[mr].radius;
+    }
+
     return {
       rings:       rings,
       totalHeight: currentY,      // קצה עליון השורה האחרונה = מיקום הקוטב העליון
       maxRadius:   maxRadius,
       rowHeight:   rowH,
-      yarnThickness: yarn
+      yarnThickness: yarn,
+      partType: partType,
+      physical: {
+        stuffing: stuffing,
+        tension: tension,
+        stiffness: stiffness,
+        rounding: rounding,
+        pressure: pressure
+      }
     };
+  }
+
+  function clamp(v, min, max) {
+    return Math.max(min, Math.min(max, Number(v)));
+  }
+
+  function mix(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function partTypeConfig(type) {
+    var map = {
+      round:  { pressure: 1.00, smooth: 0.72, capHeight: 0.95, constantHeight: 0.95, flatten: 1.00, taper: 0.00 },
+      body:   { pressure: 0.92, smooth: 0.62, capHeight: 0.86, constantHeight: 1.08, flatten: 1.00, taper: 0.05 },
+      limb:   { pressure: 0.62, smooth: 0.46, capHeight: 0.70, constantHeight: 1.18, flatten: 0.74, taper: 0.12 },
+      muzzle: { pressure: 0.82, smooth: 0.52, capHeight: 0.72, constantHeight: 0.82, flatten: 0.86, taper: 0.20 },
+      ear:    { pressure: 0.28, smooth: 0.32, capHeight: 0.42, constantHeight: 0.50, flatten: 0.38, taper: 0.04 },
+      flat:   { pressure: 0.18, smooth: 0.24, capHeight: 0.30, constantHeight: 0.42, flatten: 0.30, taper: 0.00 },
+      cone:   { pressure: 0.58, smooth: 0.35, capHeight: 0.92, constantHeight: 1.05, flatten: 0.82, taper: 0.28 }
+    };
+    return map[type] || map.round;
+  }
+
+  function relaxRings(source, opts) {
+    if (!source.length) return source;
+    var rings = source.map(function (r) {
+      return {
+        rowNumber: r.rowNumber,
+        y: r.y,
+        deltaY: r.deltaY,
+        deltaS: r.deltaS,
+        radius: r.radius,
+        naturalRadius: r.radius,
+        stitchCount: r.stitchCount,
+        changeType: r.changeType
+      };
+    });
+
+    var smooth = clamp(opts.typeCfg.smooth * 0.55 + opts.rounding * 0.45 - opts.stiffness * 0.18, 0.08, 0.88);
+    var maxR = Math.max(opts.maxRadius, opts.yarn);
+
+    for (var i = 0; i < rings.length; i++) {
+      var t = rings.length === 1 ? 0 : i / (rings.length - 1);
+      var dome = Math.sin(Math.PI * t);
+      var inflate = opts.pressure * dome * maxR * 0.10;
+      var taper = opts.typeCfg.taper * t * maxR * 0.18;
+      rings[i].radius = Math.max(opts.yarn * 0.12, rings[i].radius + inflate - taper);
+      rings[i].deltaY *= mix(opts.typeCfg.flatten, 1, opts.stiffness * 0.45);
+    }
+
+    var iterations = 10 + Math.round(opts.rounding * 14);
+    for (var pass = 0; pass < iterations; pass++) {
+      var next = rings.map(function (r) { return r.radius; });
+      for (var j = 1; j < rings.length - 1; j++) {
+        var neighbor = (rings[j - 1].radius + rings[j + 1].radius) / 2;
+        var naturalPull = rings[j].naturalRadius;
+        var target = mix(naturalPull, neighbor, smooth);
+        var changeBias = rings[j].changeType === 'constant' ? 0.14 : 0.06;
+        next[j] = mix(rings[j].radius, target, smooth * (0.22 + changeBias));
+      }
+      for (var n = 1; n < rings.length - 1; n++) {
+        rings[n].radius = Math.max(opts.yarn * 0.10, next[n]);
+      }
+    }
+
+    if (opts.partType === 'ear' || opts.partType === 'flat') {
+      for (var e = 0; e < rings.length; e++) {
+        rings[e].deltaY *= opts.partType === 'ear' ? 0.62 : 0.42;
+        rings[e].radius *= opts.partType === 'ear' ? 1.10 : 1.18;
+      }
+    }
+
+    var y = 0;
+    for (var rIdx = 0; rIdx < rings.length; rIdx++) {
+      var prevR = rIdx === 0 ? 0 : rings[rIdx - 1].radius;
+      var dR = Math.abs(rings[rIdx].radius - prevR);
+      rings[rIdx].deltaS = Math.sqrt(dR * dR + rings[rIdx].deltaY * rings[rIdx].deltaY);
+      y += rings[rIdx].deltaY;
+      rings[rIdx].y = y - rings[rIdx].deltaY / 2;
+    }
+
+    return rings;
   }
 
   /**

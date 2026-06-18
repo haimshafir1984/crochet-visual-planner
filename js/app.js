@@ -32,7 +32,7 @@
           'R13: (sc, dec)x6', 'R14: 6dec'
         ].join('\n'),
         yarnMm: 3, rowHeightMm: 3,
-        shape: { widthScale: 1, heightScale: 1 },
+        shape: { partType: 'round', widthScale: 1, heightScale: 1, stuffing: 0.72, tension: 0.55, stiffness: 0.42, rounding: 0.82 },
         color: 0xa9745a, count: 1,
         attach: null
       },
@@ -44,7 +44,7 @@
           'R5: 24sc', 'R6: (2sc, dec)x6', 'R7: (sc, dec)x6', 'R8: 6dec'
         ].join('\n'),
         yarnMm: 3, rowHeightMm: 3,
-        shape: { widthScale: 1, heightScale: 1 },
+        shape: { partType: 'ear', widthScale: 1.05, heightScale: 1, stuffing: 0.28, tension: 0.58, stiffness: 0.52, rounding: 0.55 },
         color: 0xa9745a, count: 2,
         attach: { parentId: 'p1', heightPct: 78, angleDeg: 48, tiltDeg: -32 }
       },
@@ -53,7 +53,7 @@
         name: 'אף',
         pattern: ['R1: MR 6sc', 'R2: 6inc', 'R3: 12sc', 'R4: 6dec'].join('\n'),
         yarnMm: 2.5, rowHeightMm: 2.5,
-        shape: { widthScale: 1, heightScale: 1 },
+        shape: { partType: 'muzzle', widthScale: 0.88, heightScale: 0.78, stuffing: 0.58, tension: 0.55, stiffness: 0.48, rounding: 0.62 },
         color: 0x3a3a3a, count: 1,
         attach: { parentId: 'p1', heightPct: 42, angleDeg: 0, tiltDeg: 0 }
       }
@@ -171,7 +171,7 @@
         'R4-R6: 18sc', 'R7: (sc, dec)x6', 'R8: 6dec'
       ].join('\n'),
       yarnMm: 3, rowHeightMm: 3,
-      shape: { widthScale: 1, heightScale: 1 },
+      shape: { partType: 'round', widthScale: 1, heightScale: 1, stuffing: 0.65, tension: 0.55, stiffness: 0.45, rounding: 0.72 },
       color: YARN_PALETTE[0].hex, count: 1,
       attach: null
     }];
@@ -194,8 +194,8 @@
       yarnMm: src.yarnMm,
       rowHeightMm: src.rowHeightMm,
       shape: src.shape
-        ? { widthScale: src.shape.widthScale || 1, heightScale: src.shape.heightScale || 1 }
-        : { widthScale: 1, heightScale: 1 },
+        ? cloneShape(src.shape)
+        : defaultShape(),
       color: src.color,
       count: src.count || 1,
       // עותק לעולם אינו השורש — אם המקור היה שורש, מחברים את העותק לשורש
@@ -239,10 +239,24 @@
 
   function normalizeParts() {
     parts.forEach(function (p) {
-      if (!p.shape) p.shape = { widthScale: 1, heightScale: 1 };
-      if (!p.shape.widthScale) p.shape.widthScale = 1;
-      if (!p.shape.heightScale) p.shape.heightScale = 1;
+      p.shape = cloneShape(p.shape || defaultShape());
     });
+  }
+
+  function defaultShape() {
+    return { partType: 'round', widthScale: 1, heightScale: 1, stuffing: 0.65, tension: 0.55, stiffness: 0.45, rounding: 0.72 };
+  }
+
+  function cloneShape(shape) {
+    return {
+      partType: shape.partType || 'round',
+      widthScale: shape.widthScale || 1,
+      heightScale: shape.heightScale || 1,
+      stuffing: shape.stuffing == null ? 0.65 : shape.stuffing,
+      tension: shape.tension == null ? 0.55 : shape.tension,
+      stiffness: shape.stiffness == null ? 0.45 : shape.stiffness,
+      rounding: shape.rounding == null ? 0.72 : shape.rounding
+    };
   }
 
   function currentSnapshot() {
@@ -312,7 +326,7 @@
       name: 'חלק חדש',
       pattern: 'R1: MR 6sc\nR2: 6inc\nR3-R5: 12sc',
       yarnMm: 3, rowHeightMm: 2.5,
-      shape: { widthScale: 1, heightScale: 1 },
+      shape: defaultShape(),
       color: YARN_PALETTE[(parts.length) % YARN_PALETTE.length].hex,
       count: 1,
       attach: rootId ? { parentId: rootId, heightPct: 50, angleDeg: 0, tiltDeg: 0 } : null
@@ -354,8 +368,13 @@
     $('yarn-thickness').value = p.yarnMm;
     $('row-height').value = p.rowHeightMm;
     $('part-count').value = String(p.count || 1);
+    $('part-type').value = (p.shape && p.shape.partType) || 'round';
     $('shape-width').value = Math.round(((p.shape && p.shape.widthScale) || 1) * 100);
     $('shape-height').value = Math.round(((p.shape && p.shape.heightScale) || 1) * 100);
+    $('shape-stuffing').value = Math.round(((p.shape && p.shape.stuffing) == null ? 0.65 : p.shape.stuffing) * 100);
+    $('shape-tension').value = Math.round(((p.shape && p.shape.tension) == null ? 0.55 : p.shape.tension) * 100);
+    $('shape-stiffness').value = Math.round(((p.shape && p.shape.stiffness) == null ? 0.45 : p.shape.stiffness) * 100);
+    $('shape-rounding').value = Math.round(((p.shape && p.shape.rounding) == null ? 0.72 : p.shape.rounding) * 100);
 
     // חיבור: החלק הראשון (השורש) לא מציג את אזור החיבור
     var isRoot = parts.length > 0 && parts[0].id === p.id;
@@ -429,8 +448,13 @@
     p.rowHeightMm = parseFloat($('row-height').value) || 2.5;
     p.count = parseInt($('part-count').value, 10) || 1;
     p.shape = {
+      partType: $('part-type').value || 'round',
       widthScale: Math.max(0.4, Math.min(2.2, (parseFloat($('shape-width').value) || 100) / 100)),
-      heightScale: Math.max(0.4, Math.min(2.2, (parseFloat($('shape-height').value) || 100) / 100))
+      heightScale: Math.max(0.4, Math.min(2.2, (parseFloat($('shape-height').value) || 100) / 100)),
+      stuffing: Math.max(0, Math.min(1, (parseFloat($('shape-stuffing').value) || 0) / 100)),
+      tension: Math.max(0, Math.min(1, (parseFloat($('shape-tension').value) || 0) / 100)),
+      stiffness: Math.max(0, Math.min(1, (parseFloat($('shape-stiffness').value) || 0) / 100)),
+      rounding: Math.max(0, Math.min(1, (parseFloat($('shape-rounding').value) || 0) / 100))
     };
 
     var isRoot = parts.length > 0 && parts[0].id === p.id;
@@ -524,6 +548,7 @@
     }
     if (selectedItem && selectedItem.parse.rows.length > 0) {
       renderEditableTable(p, selectedItem.parse.rows);
+      renderProfilePreview(selectedItem.model);
     } else if (selectedItem) {
       showMessage('לא ניתן היה להבין את התבנית של "' + p.name + '" — נא לבדוק את הפורמט', 'error');
       $('results-section').classList.add('hidden');
@@ -536,6 +561,55 @@
     saveState();
     lastSnapshot = currentSnapshot();
     updateUndoButton();
+  }
+
+  function renderProfilePreview(model) {
+    var canvas = $('profile-canvas');
+    if (!canvas || !model || !model.rings || !model.rings.length) return;
+    var ctx = canvas.getContext('2d');
+    var w = canvas.width;
+    var h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#fffdf9';
+    ctx.fillRect(0, 0, w, h);
+
+    var pad = 14;
+    var maxR = Math.max(model.maxRadius, 1);
+    var totalH = Math.max(model.totalHeight, 1);
+    var scale = Math.min((w / 2 - pad) / maxR, (h - pad * 2) / totalH);
+    var cx = w / 2;
+    var bottom = h - pad;
+
+    function pxR(r) { return r * scale; }
+    function py(y) { return bottom - y * scale; }
+
+    var left = [];
+    var right = [];
+    model.rings.forEach(function (ring) {
+      left.push({ x: cx - pxR(ring.radius), y: py(ring.y) });
+      right.unshift({ x: cx + pxR(ring.radius), y: py(ring.y) });
+    });
+
+    ctx.beginPath();
+    ctx.moveTo(cx, bottom);
+    left.forEach(function (p) { ctx.lineTo(p.x, p.y); });
+    ctx.lineTo(cx, py(model.totalHeight));
+    right.forEach(function (p) { ctx.lineTo(p.x, p.y); });
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(122,79,143,0.14)';
+    ctx.fill();
+    ctx.strokeStyle = '#7a4f8f';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(122,79,143,0.18)';
+    ctx.lineWidth = 1;
+    model.rings.forEach(function (ring) {
+      ctx.beginPath();
+      ctx.moveTo(cx - pxR(ring.radius), py(ring.y));
+      ctx.lineTo(cx + pxR(ring.radius), py(ring.y));
+      ctx.stroke();
+    });
   }
 
   function renderTable(part, rows) {

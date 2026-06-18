@@ -61,12 +61,40 @@
       <h2>עידון צורה</h2>
       <div class="fields-grid">
         <div class="field">
+          <label for="part-type">סוג חלק</label>
+          <select id="part-type">
+            <option value="round">כדור / ראש</option>
+            <option value="body">גוף</option>
+            <option value="limb">יד / רגל</option>
+            <option value="muzzle">אף / חוטם</option>
+            <option value="ear">אוזן שטוחה</option>
+            <option value="flat">משטח שטוח</option>
+            <option value="cone">חרוט / קצה מחודד</option>
+          </select>
+        </div>
+        <div class="field">
           <label for="shape-width">רוחב הצורה (%)</label>
           <input type="number" id="shape-width" value="100" min="40" max="220" step="5">
         </div>
         <div class="field">
           <label for="shape-height">גובה הצורה (%)</label>
           <input type="number" id="shape-height" value="100" min="40" max="220" step="5">
+        </div>
+        <div class="field">
+          <label for="shape-stuffing">מילוי / נפח (%)</label>
+          <input type="range" id="shape-stuffing" value="65" min="0" max="100" step="5">
+        </div>
+        <div class="field">
+          <label for="shape-tension">מתח סריגה (%)</label>
+          <input type="range" id="shape-tension" value="55" min="0" max="100" step="5">
+        </div>
+        <div class="field">
+          <label for="shape-stiffness">קשיחות חוט (%)</label>
+          <input type="range" id="shape-stiffness" value="45" min="0" max="100" step="5">
+        </div>
+        <div class="field">
+          <label for="shape-rounding">עיגול והחלקה (%)</label>
+          <input type="range" id="shape-rounding" value="72" min="0" max="100" step="5">
         </div>
       </div>
 
@@ -142,6 +170,10 @@
         <input type="checkbox" id="show-change-colors">
         הצג צבעי סוגי שינוי (הרחבה / קבוע / הקטנה) — על החלק הנבחר
       </label>
+      <div class="profile-panel">
+        <h3>צללית החלק הנבחר</h3>
+        <canvas id="profile-canvas" width="520" height="150"></canvas>
+      </div>
       <div class="legend">
         <span class="legend-item"><span class="legend-dot" style="background:#e91e63"></span> התחלה</span>
         <span class="legend-item"><span class="legend-dot" style="background:#4caf50"></span> הרחבה</span>
