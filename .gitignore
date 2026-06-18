@@ -1,0 +1,7 @@
+node_modules/
+.claude/
+*.log
+screenshot_*.png
+shot_*.png
+.DS_Store
+Thumbs.db

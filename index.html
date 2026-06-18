@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>מתכנן ויזואלי לקרושה</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <header class="app-header">
+    <h1>מתכנן ויזואלי לקרושה 🧶</h1>
+    <p>הגדירו חלקים עם תבניות קרושה, חברו אותם — והמערכת תציג כל חלק וגם את הדמות השלמה בתלת־ממד.</p>
+  </header>
+
+  <main class="layout">
+
+    <!-- טור ימין: חלקים וקלט -->
+    <section class="card input-card">
+
+      <h2>חלקי הדמות</h2>
+      <div id="parts-list" class="parts-list"></div>
+      <div class="buttons-row">
+        <button id="new-project-btn" class="btn btn-primary">✦ פרויקט חדש</button>
+        <button id="add-part-btn" class="btn">+ הוסף חלק</button>
+        <button id="load-elephant-btn" class="btn">טען דוגמת פיל</button>
+      </div>
+      <p class="hint">בחר חלק מהרשימה כדי לערוך את שמו, התבנית והמיקום שלו למטה. "הוסף חלק" יוצר חלק חדש שיושב על הבסיס.</p>
+
+      <h2>תבנית החלק</h2>
+      <label for="pattern-input">תבנית הקרושה (שורה לכל הוראה):</label>
+      <textarea id="pattern-input" rows="9" spellcheck="false" dir="ltr"></textarea>
+
+      <h2>נתוני חוט</h2>
+      <div class="fields-grid">
+        <div class="field">
+          <label for="part-name">שם החלק הנבחר</label>
+          <input type="text" id="part-name" value="ראש">
+        </div>
+        <div class="field">
+          <label for="part-color">צבע חוט</label>
+          <select id="part-color"></select>
+        </div>
+        <div class="field">
+          <label for="yarn-thickness">עובי חוט (מ"מ)</label>
+          <input type="number" id="yarn-thickness" value="3" min="0.1" step="0.1">
+        </div>
+        <div class="field">
+          <label for="row-height">גובה שורה משוער (מ"מ)</label>
+          <input type="number" id="row-height" value="3" min="0.1" step="0.1">
+        </div>
+        <div class="field">
+          <label for="part-count">כמות (2 = זוג סימטרי)</label>
+          <select id="part-count">
+            <option value="1">1</option>
+            <option value="2">2</option>
+          </select>
+        </div>
+      </div>
+
+      <h2>עידון צורה</h2>
+      <div class="fields-grid">
+        <div class="field">
+          <label for="shape-width">רוחב הצורה (%)</label>
+          <input type="number" id="shape-width" value="100" min="40" max="220" step="5">
+        </div>
+        <div class="field">
+          <label for="shape-height">גובה הצורה (%)</label>
+          <input type="number" id="shape-height" value="100" min="40" max="220" step="5">
+        </div>
+      </div>
+
+      <div id="base-note" class="hint base-note" style="display:none">
+        ⚓ זהו <strong>חלק הבסיס</strong> — כל שאר החלקים יושבים עליו, ולכן אין לו מיקום משלו.
+        כדי שחלק אחר יהיה הבסיס, בחר אותו ולחץ "קבע כבסיס".
+      </div>
+
+      <div id="attach-section">
+        <h2>מיקום החלק</h2>
+        <p class="hint">על איזה חלק הוא יושב, ובאיזה גובה — <strong>הגובה קובע מה למעלה ומה למטה</strong>.</p>
+        <div class="buttons-row quick-pos-row">
+          <span class="quick-pos-label">מיקום מהיר:</span>
+          <button type="button" class="btn btn-mini" data-pos="top">⬆ למעלה</button>
+          <button type="button" class="btn btn-mini" data-pos="mid">⬤ אמצע</button>
+          <button type="button" class="btn btn-mini" data-pos="bottom">⬇ למטה</button>
+          <button type="button" class="btn btn-mini" data-pos="side">➡ צד</button>
+        </div>
+        <div class="fields-grid">
+          <div class="field">
+            <label for="attach-parent">יושב על החלק</label>
+            <select id="attach-parent"></select>
+          </div>
+          <div class="field">
+            <label for="attach-height">גובה (%) — 100=למעלה, 0=למטה</label>
+            <input type="number" id="attach-height" value="50" min="0" max="100" step="5">
+          </div>
+          <div class="field">
+            <label for="attach-angle">זווית (°) — 0=קדימה, 90=צד</label>
+            <input type="number" id="attach-angle" value="0" step="5">
+          </div>
+          <div class="field">
+            <label for="attach-tilt">הטיה (°) — חיובי=מטה</label>
+            <input type="number" id="attach-tilt" value="0" step="5">
+          </div>
+        </div>
+        <div class="buttons-row">
+          <button type="button" id="set-base-btn" class="btn">⚓ קבע חלק זה כבסיס</button>
+        </div>
+      </div>
+
+      <div class="buttons-row">
+        <button id="analyze-btn" class="btn btn-primary">עדכן עכשיו</button>
+        <button id="undo-btn" class="btn" disabled>בטל שינוי</button>
+        <button id="duplicate-part-btn" class="btn">⧉ שכפל חלק</button>
+        <button id="delete-part-btn" class="btn">מחק חלק</button>
+      </div>
+      <div id="autosave-status" class="autosave-status">עדכון חי פעיל</div>
+
+      <div id="messages" class="messages hidden"></div>
+    </section>
+
+    <!-- טור שמאל: הדמיה -->
+    <section class="card viewer-card">
+      <h2>הדמיה תלת־ממדית — <span id="viewer-part-name">ראש</span></h2>
+
+      <div class="toggles-row">
+        <div class="view-toggle">
+          <button id="display-single-btn" class="view-btn active">חלק בודד</button>
+          <button id="display-assembly-btn" class="view-btn">דמות מלאה</button>
+        </div>
+        <div class="view-toggle">
+          <button id="view-real-btn" class="view-btn active">מראה סופי</button>
+          <button id="view-stitch-btn" class="view-btn">תצוגת סריגה</button>
+        </div>
+      </div>
+
+      <div id="viewer-container"></div>
+      <div class="viewer-help">
+        סיבוב: גרירה עם העכבר &nbsp;|&nbsp; זום: גלגלת העכבר &nbsp;|&nbsp; הזזה: גרירה עם כפתור ימני
+      </div>
+      <label class="color-toggle">
+        <input type="checkbox" id="show-change-colors">
+        הצג צבעי סוגי שינוי (הרחבה / קבוע / הקטנה) — על החלק הנבחר
+      </label>
+      <div class="legend">
+        <span class="legend-item"><span class="legend-dot" style="background:#e91e63"></span> התחלה</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#4caf50"></span> הרחבה</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#2196f3"></span> קבוע</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#ff9800"></span> הקטנה</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#9e9e9e"></span> לא זוהה</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#ffeb3b"></span> שורה מודגשת</span>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- טבלת תוצאות -->
+  <section id="results-section" class="card results-card hidden">
+    <h2>תוצאות ניתוח — מבנה השורות של החלק הנבחר</h2>
+    <p id="results-summary" class="results-summary"></p>
+    <div id="results-table-wrap"></div>
+  </section>
+
+  <footer class="app-footer">
+    מתכנן ויזואלי לקרושה — אב־טיפוס, שלב 2 &nbsp;|&nbsp;
+    <a href="#" id="run-tests-link">הרץ בדיקות</a>
+    <span id="tests-result"></span>
+  </footer>
+
+  <!-- ספריות -->
+  <script src="lib/three.min.js"></script>
+  <script src="lib/OrbitControls.js"></script>
+
+  <!-- קוד האפליקציה -->
+  <script src="js/parser.js"></script>
+  <script src="js/modelBuilder.js"></script>
+  <script src="js/assembly.js"></script>
+  <script src="js/viewer3d.js"></script>
+  <script src="js/tests.js"></script>
+  <script src="js/app.js"></script>
+
+</body>
+</html>

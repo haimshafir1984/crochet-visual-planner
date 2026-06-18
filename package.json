@@ -1,0 +1,19 @@
+{
+  "name": "crochet-visual-planner",
+  "version": "1.0.0",
+  "description": "אב־טיפוס (שלב 1) של מערכת בעברית לתכנון ויזואלי של חלקי קרושה / אמיגורומי: מזינים תבנית קרושה, והמערכת מחשבת את מספר העיניים בכל שורה ומציגה הדמיה תלת־ממדית של הצורה המתקבלת — עם אפשרות לסובב ולעשות זום.",
+  "main": "screenshot.js",
+  "directories": {
+    "lib": "lib"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "playwright": "^1.60.0"
+  }
+}
